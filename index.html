@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>暗涌 | 多问卷深度分析</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Courier New', 'IBM Plex Mono', 'SF Mono', monospace;
+            background: #ffffff;
+            color: #111111;
+            padding: 1.5rem 1rem;
+            min-height: 100vh;
+            transition: background-color 0.2s ease;
+            font-size: 0.9rem;
+        }
+
+        body.dark {
+            background: #0a0a0a;
+            color: #e0e0e0;
+        }
+        body.dark .card {
+            background: #121212;
+            border: 1px solid #2a2a2a;
+        }
+        body.dark input, body.dark textarea {
+            background: #1e1e1e;
+            border-color: #333;
+            color: #eee;
+        }
+        body.dark .warning-zone {
+            background: #181818;
+            border-left-color: #aa2e2e;
+            color: #c0c0c0;
+        }
+        body.dark .bottom-toast {
+            color: #ff8888;
+        }
+        body.dark .list-item {
+            background: #1e1e1e;
+            border-color: #333;
+        }
+        body.dark .result-box {
+            background: #1e1e1e;
+        }
+        body.dark .profile-stat {
+            background: #1a1a1a;
+        }
+
+        .container {
+            max-width: 720px;
+            margin: 0 auto;
+            z-index: 2;
+        }
+
+        .card {
+            background: #ffffff;
+            border: 1px solid #eaeaea;
+            padding: 1.5rem;
+            margin-bottom: 1.2rem;
+            border-radius: 0px;
+        }
+
+        .nav-bar {
+            display: flex;
+            justify-content: flex-end;
+            gap: 16px;
+            margin-bottom: 1rem;
+        }
+        .nav-btn {
+            background: none;
+            border: none;
+            font-family: monospace;
+            font-size: 0.8rem;
+            cursor: pointer;
+            color: #333;
+            padding: 4px 10px;
+        }
+        body.dark .nav-btn { color: #ccc; }
+        .nav-btn.active {
+            background: #111;
+            color: white;
+        }
+        body.dark .nav-btn.active { background: #2c2c2c; }
+
+        .warning-zone {
+            background: #f8f8f8;
+            border-left: 4px solid #8b0000;
+            padding: 14px 16px;
+            margin-bottom: 1.5rem;
+            font-size: 0.75rem;
+            line-height: 1.5;
+        }
+
+        .section-title {
+            font-size: 0.7rem;
+            letter-spacing: 1px;
+            margin-bottom: 1rem;
+            color: #4a4a4a;
+            border-bottom: 1px solid #ddd;
+            display: inline-block;
+            padding-right: 1rem;
+        }
+
+        .profile-fields {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+        .field-group {
+            flex: 1;
+            min-width: 130px;
+        }
+        .field-group label {
+            display: block;
+            font-size: 0.65rem;
+            margin-bottom: 4px;
+            font-weight: 500;
+        }
+        input, textarea {
+            width: 100%;
+            background: #fefefe;
+            border: 1px solid #ccc;
+            padding: 6px 10px;
+            font-family: monospace;
+            font-size: 0.8rem;
+            border-radius: 0px;
+        }
+        .avatar-hint {
+            font-size: 0.65rem;
+            color: #6b6b6b;
+            margin-top: 6px;
+        }
+        button {
+            background: #111;
+            border: none;
+            padding: 8px 18px;
+            font-family: monospace;
+            font-weight: 500;
+            font-size: 0.8rem;
+            cursor: pointer;
+            color: white;
+            border-radius: 0px;
+        }
+        body.dark button { background: #2c2c2c; }
+
+        .list-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin: 20px 0;
+        }
+        .list-item {
+            background: #f8f8f8;
+            border: 1px solid #ddd;
+            padding: 14px 16px;
+            cursor: pointer;
+            transition: 0.1s;
+            font-weight: 500;
+        }
+        .list-item:hover { background: #e8e8e8; }
+        .list-item.completed {
+            opacity: 0.6;
+            text-decoration: line-through;
+            cursor: default;
+            background: #ddd;
+        }
+
+        .question-block { margin-bottom: 1.2rem; }
+        .q-text { font-weight: 600; font-size: 1rem; margin-bottom: 0.8rem; }
+        .options-list { display: flex; flex-direction: column; gap: 0.7rem; margin: 0.4rem 0; }
+        .option-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 0.85rem;
+            cursor: pointer;
+            padding: 4px 0;
+            border-bottom: 1px dotted #ececec;
+        }
+        .option-item input { width: 16px; height: 16px; cursor: pointer; }
+        .inline-response {
+            margin-left: 28px;
+            margin-top: 4px;
+            margin-bottom: 8px;
+            font-size: 0.7rem;
+            background: #f0f0f2;
+            display: inline-block;
+            border-left: 2px solid #888;
+            padding: 3px 8px;
+        }
+        .fill-area { margin-top: 10px; }
+        textarea { resize: vertical; min-height: 60px; }
+        .action-bar {
+            display: flex;
+            gap: 12px;
+            margin-top: 1.2rem;
+            flex-wrap: wrap;
+        }
+        .next-disabled { opacity: 0.5; pointer-events: none; }
+        .bottom-message-area { margin-top: 0.5rem; min-height: 30px; }
+        .bottom-toast {
+            color: #d32f2f;
+            font-size: 0.7rem;
+            padding: 2px 0;
+            animation: fadeInUp 0.12s ease-out forwards;
+        }
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .shake-effect {
+            animation: shakeBox 0.05s 3 cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+        }
+        @keyframes shakeBox {
+            0% { transform: translate(0, 0); }
+            25% { transform: translate(-1px, 0.5px); }
+            75% { transform: translate(1px, -0.5px); }
+            100% { transform: translate(0, 0); }
+        }
+        .result-box {
+            background: #f0f0f0;
+            padding: 18px;
+            margin-top: 20px;
+            white-space: pre-wrap;
+            line-height: 1.5;
+        }
+        .profile-header {
+            display: flex;
+            gap: 1.2rem;
+            align-items: center;
+            margin-bottom: 1.8rem;
+            flex-wrap: wrap;
+        }
+        .avatar-large {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: #e0e0e0;
+            background-size: cover;
+            background-position: center;
+            border: 2px solid #aaa;
+        }
+        .profile-info h3 { font-size: 1.2rem; margin-bottom: 4px; }
+        .profile-info p { font-size: 0.75rem; color: #6b6b6b; }
+        .profile-stats {
+            display: flex;
+            gap: 1rem;
+            margin-top: 1rem;
+            flex-wrap: wrap;
+        }
+        .profile-stat {
+            background: #f5f5f5;
+            padding: 8px 12px;
+            flex: 1;
+            text-align: center;
+            font-size: 0.75rem;
+        }
+        .answer-list {
+            margin-top: 1rem;
+            max-height: 280px;
+            overflow-y: auto;
+            font-size: 0.75rem;
+        }
+        .answer-item {
+            border-bottom: 1px dotted #ddd;
+            padding: 8px 0;
+        }
+        .answer-question { font-weight: bold; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="nav-bar">
+        <button id="navSurveyBtn" class="nav-btn active">问卷</button>
+        <button id="navProfileBtn" class="nav-btn">我的主页</button>
+    </div>
+
+    <!-- 问卷主面板 -->
+    <div id="surveyPanel">
+        <div id="entryCard" class="card">
+            <div class="warning-zone">
+                注意<br><br>
+                本平台包含六个独立问卷，每个问卷20题。可以任意顺序完成，每题可返回修改。最终每个问卷单独生成精准分析。
+            </div>
+            <div class="section-title">[ 初始登记 ]</div>
+            <div class="profile-fields">
+                <div class="field-group"><label>称呼</label><input type="text" id="userName" placeholder="随便写"></div>
+                <div class="field-group"><label>手机号</label><input type="tel" id="userPhone" placeholder="号码"></div>
+                <div class="field-group"><label>生日</label><input type="date" id="userBirth"></div>
+            </div>
+            <div class="avatar-hint">头像(本地)</div>
+            <input type="file" id="avatarFile" accept="image/*" style="margin-bottom: 14px;">
+            <button id="confirmInfoBtn" style="width:100%;">确认信息，进入问卷列表</button>
+        </div>
+
+        <div id="listPanel" style="display: none;" class="card">
+            <div class="section-title">请选择问卷 (可任意顺序)</div>
+            <div class="list-grid" id="listGrid"></div>
+            <div id="listMsg" style="margin-top:12px; font-size:0.7rem; color:#888;"></div>
+        </div>
+
+        <div id="quizArea" style="display: none;" class="card">
+            <div id="quizTitle" style="font-weight:bold; margin-bottom:10px;"></div>
+            <div id="questionRenderArea"></div>
+            <div class="action-bar">
+                <button id="prevQuizBtn" style="flex:1;">上一题</button>
+                <button id="nextQuizBtn" style="flex:2;">下一题</button>
+                <button id="backToListBtn" class="exit-btn">返回列表</button>
+            </div>
+            <div id="quizBottomMsg" class="bottom-message-area"></div>
+        </div>
+
+        <div id="resultPanel" style="display: none;" class="card">
+            <div class="section-title">分析报告</div>
+            <div id="resultContent" class="result-box"></div>
+            <button id="closeResultBtn" style="margin-top:16px; width:100%;">关闭并返回列表</button>
+        </div>
+    </div>
+
+    <!-- 个人主页 -->
+    <div id="profilePanel" style="display: none;" class="card">
+        <div class="profile-header">
+            <div class="avatar-large" id="profileAvatar"></div>
+            <div class="profile-info">
+                <h3 id="profileName">未设置</h3>
+                <p id="profileContact"></p>
+                <p id="profileBirth"></p>
+            </div>
+        </div>
+        <div class="profile-stats">
+            <div class="profile-stat">已完成问卷: <span id="completedCount">0</span> / 6</div>
+            <div class="profile-stat">总答题数: <span id="totalAnswers">0</span></div>
+        </div>
+        <div class="section-title">我的回答记录</div>
+        <div id="answersList" class="answer-list">暂无回答记录</div>
+        <button id="clearHistoryBtn" style="margin-top:12px; width:100%; background:#333;">清除所有记录</button>
+    </div>
+</div>
+
+<script>
+    // ---------- 生成20个不重复问题 (每个问卷独立，选项与问题严格对应) ----------
+    function generateBloodQuestions() {
+        return [
+            "你见过最让你不舒服的血腥场景是什么？", "看到断肢画面你会立刻移开视线吗？", "你能完整看完一场外科手术直播吗？", "恐怖片里的血浆越多你越兴奋还是越恶心？", "你做过关于血的噩梦吗？",
+            "你觉得人体解剖是一种艺术吗？", "看到车祸现场照片你会放大看细节吗？", "你小时候会故意看杀鱼杀鸡的场面吗？", "你害怕抽血吗？", "你能接受用动物血做成的食物吗？",
+            "你玩过带有血腥元素的游戏吗？", "你想象过自己受伤流血的样子吗？", "你倾向于回避所有血腥新闻吗？", "你觉得血的颜色好看吗？", "你会在流血时拍照留念吗？",
+            "你晕血吗？", "你愿意去参观法医博物馆吗？", "你对吸血鬼文化感兴趣吗？", "你相信血有某种力量吗？", "最后一个问题：你觉得自己对血腥的承受力比普通人高吗？"
+        ].map(t => ({ text: t, type: "radio", options: ["是", "否", "不确定", "有时"] }));
+    }
+    function generateViolenceQuestions() {
+        return [
+            "你曾经摔过东西发泄吗？", "你觉得以暴制暴合理吗？", "你幻想过用暴力解决问题吗？", "你小时候打过架吗？", "你赞成体罚孩子吗？",
+            "你会在游戏里故意伤害NPC吗？", "你看到暴力新闻会觉得解气吗？", "你曾威胁过别人吗？", "你害怕自己失控伤人吗？", "你认为社会需要更严厉的刑罚吗？",
+            "你练过格斗或防身术吗？", "你摔坏过贵重物品吗？", "你心里有过想揍的人吗？", "你觉得暴力是最后的手段吗？", "你相信以德报怨吗？",
+            "你会为了自卫而先动手吗？", "你讨厌看到校园欺凌新闻吗？", "你觉得自己内心有攻击性吗？", "你愿意尝试拳击吗？", "最后一个问题：你认为暴力有时不可避免吗？"
+        ].map(t => ({ text: t, type: "radio", options: ["是", "否", "看情况", "从不"] }));
+    }
+    function generateYellowQuestions() {
+        return [
+            "你会在深夜独自浏览成人内容吗？", "你愿意尝试角色扮演吗？", "你接受开放关系吗？", "你在亲密关系中更主动还是被动？", "你幻想过与陌生人发生关系吗？",
+            "你认为性教育应该更开放吗？", "你愿意尝试情趣玩具吗？", "你介意伴侣有过往性经历吗？", "你会在公共场合偷偷挑逗伴侣吗？", "你曾看过色情小说吗？",
+            "你觉得性是爱的必需品吗？", "你愿意分享自己的性幻想吗？", "你接受一夜情吗？", "你曾因为性而感到羞耻吗？", "你喜欢暧昧的肢体接触吗？",
+            "你愿意看伴侣的手机吗？", "你觉得忠诚和欲望冲突吗？", "你渴望被伴侣主导吗？", "你愿意尝试新花样吗？", "最后一个问题：你认为自己对性的态度是开放还是保守？"
+        ].map(t => ({ text: t, type: "radio", options: ["是", "否", "偶尔", "看对方"] }));
+    }
+    function generateLoveQuestions() {
+        return [
+            "你相信一见钟情吗？", "你能原谅伴侣的背叛吗？", "你为爱情做过最冲动的事？", "你心中最理想的恋爱状态是？", "你觉得门当户对重要吗？",
+            "你会为了爱情改变自己吗？", "你害怕进入长期关系吗？", "你更相信感觉还是条件？", "你曾单恋过一个人很久吗？", "你觉得爱情需要仪式感吗？",
+            "你愿意和伴侣共享位置吗？", "你接受异地恋吗？", "你觉得自己容易陷入爱情吗？", "你相信分手后还能做朋友吗？", "你认为爱情会变成亲情吗？",
+            "你会在恋爱中保留秘密吗？", "你渴望被热烈追求吗？", "你曾被爱情伤害过吗？", "你觉得爱情是人生必需品吗？", "最后一个问题：你相信永恒的爱情吗？"
+        ].map(t => ({ text: t, type: "textarea", placeholder: "简述" }));
+    }
+    function generateFriendshipQuestions() {
+        return [
+            "你愿意借钱给朋友不写欠条吗？", "发现朋友背后说你坏话，你会？", "你多久和挚友联系一次？", "你觉得朋友应该无条件支持你吗？", "你曾和朋友决裂过吗？",
+            "你会为了朋友得罪其他人吗？", "你介意朋友和你的敌人交好吗？", "你愿意为朋友搬家吗？", "你相信朋友会嫉妒你吗？", "你觉得朋友之间需要AA制吗？",
+            "你曾向朋友借过钱吗？", "你会在朋友低谷时陪伴吗？", "你觉得朋友比伴侣重要吗？", "你会和朋友聊性话题吗？", "你曾有超过十年的朋友吗？",
+            "你害怕朋友离开吗？", "你觉得朋友之间应该有秘密吗？", "你愿意收留朋友住一个月吗？", "你被朋友背叛过吗？", "最后一个问题：你认为真正的友谊需要天天联系吗？"
+        ].map(t => ({ text: t, type: "radio", options: ["是", "否", "看情况", "不知道"] }));
+    }
+    function generateFamilyQuestions() {
+        return [
+            "你每周和父母通话多久？", "你愿意为家人放弃自己的梦想吗？", "你心中最理想的家庭关系是？", "你和家人有过激烈冲突吗？", "你觉得父母更偏爱其他孩子吗？",
+            "你愿意和父母住在一起吗？", "你曾对家人说过伤人的话吗？", "你觉得家人应该无条件包容你吗？", "你愿意赡养年迈的父母吗？", "你相信家庭暴力有理由吗？",
+            "你曾因为家庭而自卑吗？", "你愿意和家人分享收入吗？", "你害怕成为父母那样的人吗？", "你觉得家庭比事业重要吗？", "你曾在家庭中感到孤独吗？",
+            "你愿意为了家庭回到小城市吗？", "你习惯向家人报喜不报忧吗？", "你觉得父母的控制欲强吗？", "你曾感激家庭的付出吗？", "最后一个问题：你认为家庭是你最后的避风港吗？"
+        ].map(t => ({ text: t, type: "textarea", placeholder: "详细描述" }));
+    }
+
+    const questionnaires = {
+        blood: { name: "偏血腥问卷", hasDialog: true, questions: generateBloodQuestions() },
+        violence: { name: "偏暴力问卷", hasDialog: true, questions: generateViolenceQuestions() },
+        yellow: { name: "偏黄色问卷", hasDialog: true, questions: generateYellowQuestions() },
+        love: { name: "偏感情问卷", hasDialog: false, questions: generateLoveQuestions() },
+        friendship: { name: "偏友情问卷", hasDialog: false, questions: generateFriendshipQuestions() },
+        family: { name: "偏亲情问卷", hasDialog: false, questions: generateFamilyQuestions() }
+    };
+
+    let userProfile = { name: "匿名", phone: "", birth: "", avatar: "" };
+    let allAnswers = {};   // { blood: [], violence: [], ... }
+    let currentQuizType = null;
+    let currentQIndex = 0;
+    let isLocked = false;
+    let unlockTimer = null;
+    let bottomMsgDiv = null;
+    let fadeTimer = null;
+
+    // DOM
+    const surveyPanelDiv = document.getElementById('surveyPanel');
+    const profilePanelDiv = document.getElementById('profilePanel');
+    const navSurvey = document.getElementById('navSurveyBtn');
+    const navProfile = document.getElementById('navProfileBtn');
+    const entryCard = document.getElementById('entryCard');
+    const listPanel = document.getElementById('listPanel');
+    const quizArea = document.getElementById('quizArea');
+    const resultPanel = document.getElementById('resultPanel');
+    const quizTitle = document.getElementById('quizTitle');
+    const questionRender = document.getElementById('questionRenderArea');
+    const nextBtn = document.getElementById('nextQuizBtn');
+    const prevBtn = document.getElementById('prevQuizBtn');
+    const backBtn = document.getElementById('backToListBtn');
+    const quizBottomMsg = document.getElementById('quizBottomMsg');
+    const listMsg = document.getElementById('listMsg');
+    const confirmBtn = document.getElementById('confirmInfoBtn');
+    const closeResultBtn = document.getElementById('closeResultBtn');
+    const listGrid = document.getElementById('listGrid');
+    const clearHistoryBtn = document.getElementById('clearHistoryBtn');
+
+    function showBottomMessage(msg, isRed = true) {
+        if (fadeTimer) clearTimeout(fadeTimer);
+        if (bottomMsgDiv && bottomMsgDiv.parentNode) bottomMsgDiv.remove();
+        const div = document.createElement('div');
+        div.className = 'bottom-toast';
+        div.innerText = msg;
+        if (isRed) div.style.color = "#d32f2f";
+        else div.style.color = "#6b6b6b";
+        quizBottomMsg.appendChild(div);
+        bottomMsgDiv = div;
+        fadeTimer = setTimeout(() => {
+            if (div && div.parentNode) div.remove();
+            if (bottomMsgDiv === div) bottomMsgDiv = null;
+            fadeTimer = null;
+        }, 1500);
+    }
+
+    const dialogPhrases = ["嗯。", "继续。", "有意思。", "然后呢？", "你认真的？", "我记下了。", "想清楚。", "别骗我。", "选得不错。", "我在听。", "你犹豫了。", "好吧。", "下一个。", "这样就行。", "你逃不掉的。", "我喜欢这个答案。"];
+    function maybeSay() {
+        if (Math.random() > 0.35) return;
+        const msg = dialogPhrases[Math.floor(Math.random() * dialogPhrases.length)];
+        showBottomMessage(msg, true);
+    }
+    function shakeCard() {
+        if (Math.random() > 0.25) return;
+        document.getElementById('quizArea')?.classList.add('shake-effect');
+        setTimeout(() => document.getElementById('quizArea')?.classList.remove('shake-effect'), 280);
+    }
+
+    function lockTemporarily() {
+        if (isLocked) return;
+        isLocked = true;
+        const container = document.getElementById(`qOptionsContainer_${currentQIndex}`);
+        if(container) {
+            container.style.pointerEvents = 'none';
+            container.style.opacity = '0.6';
+            container.querySelectorAll('input').forEach(inp => inp.disabled = true);
+        } else {
+            const ta = document.getElementById(`fillText_${currentQIndex}`);
+            if(ta) ta.disabled = true;
+        }
+        nextBtn.classList.add('next-disabled');
+        prevBtn.classList.add('next-disabled');
+        if(unlockTimer) clearTimeout(unlockTimer);
+        unlockTimer = setTimeout(() => {
+            if(container) {
+                container.style.pointerEvents = '';
+                container.style.opacity = '';
+                container.querySelectorAll('input').forEach(inp => inp.disabled = false);
+            } else {
+                const ta = document.getElementById(`fillText_${currentQIndex}`);
+                if(ta) ta.disabled = false;
+            }
+            nextBtn.classList.remove('next-disabled');
+            prevBtn.classList.remove('next-disabled');
+            isLocked = false;
+            unlockTimer = null;
+        }, 1500);
+    }
+
+    function evaluateAndLock(question, answer) {
+        if (!question) return;
+        let bad = false;
+        if (question.text.includes("血腥") && answer === "否") bad = true;
+        if (question.text.includes("暴力") && answer === "否") bad = true;
+        if (question.text.includes("黄色") && answer === "否") bad = true;
+        if (bad && !isLocked) lockTemporarily();
+    }
+
+    function processAnswer(questionIdx, value) {
+        if (isLocked) return false;
+        if (!allAnswers[currentQuizType]) allAnswers[currentQuizType] = new Array(questionnaires[currentQuizType].questions.length).fill(null);
+        allAnswers[currentQuizType][questionIdx] = value;
+        const q = questionnaires[currentQuizType].questions[questionIdx];
+        evaluateAndLock(q, value);
+        if (questionnaires[currentQuizType].hasDialog) { maybeSay(); shakeCard(); }
+        updateProfileStats();
+        return true;
+    }
+
+    function renderCurrentQuestion() {
+        if (!currentQuizType) return;
+        const qList = questionnaires[currentQuizType].questions;
+        if (currentQIndex >= qList.length) return;
+        const q = qList[currentQIndex];
+        let saved = allAnswers[currentQuizType] ? allAnswers[currentQuizType][currentQIndex] : null;
+        let html = `<div class="question-block"><div class="q-text">${currentQIndex+1}. ${q.text}</div>`;
+        if (q.type === "radio") {
+            html += `<div class="options-list" id="qOptionsContainer_${currentQIndex}">`;
+            q.options.forEach((opt, idx) => {
+                let checked = (saved === opt) ? 'checked' : '';
+                html += `<div class="option-item">
+                            <input type="radio" name="q_${currentQIndex}" value="${escapeHtml(opt)}" id="opt_${currentQIndex}_${idx}" ${checked}>
+                            <label>${escapeHtml(opt)}</label>
+                         </div>`;
+            });
+            html += `</div>`;
+        } else {
+            html += `<div class="fill-area"><textarea rows="2" placeholder="${q.placeholder || '写点...'}" id="fillText_${currentQIndex}">${escapeHtml(saved || '')}</textarea></div>`;
+        }
+        html += `</div>`;
+        questionRender.innerHTML = html;
+
+        if (q.type === "radio") {
+            const radios = document.querySelectorAll(`input[name="q_${currentQIndex}"]`);
+            radios.forEach(r => r.addEventListener('change', (e) => {
+                if(isLocked) { e.target.checked = false; return; }
+                if(!e.target.checked) return;
+                processAnswer(currentQIndex, e.target.value);
+            }));
+        } else {
+            const ta = document.getElementById(`fillText_${currentQIndex}`);
+            if (ta) {
+                ta.addEventListener('blur', () => {
+                    if(isLocked) return;
+                    const val = ta.value.trim();
+                    if(val !== "") processAnswer(currentQIndex, val);
+                });
+            }
+        }
+    }
+
+    function saveCurrentAnswer() {
+        const q = questionnaires[currentQuizType].questions[currentQIndex];
+        if (q.type === "radio") {
+            const selected = document.querySelector(`input[name="q_${currentQIndex}"]:checked`);
+            if (selected) processAnswer(currentQIndex, selected.value);
+        } else {
+            const ta = document.getElementById(`fillText_${currentQIndex}`);
+            if (ta && ta.value.trim() !== "") processAnswer(currentQIndex, ta.value.trim());
+        }
+    }
+
+    function nextStep() {
+        if (isLocked) return;
+        saveCurrentAnswer();
+        const ans = allAnswers[currentQuizType]?.[currentQIndex];
+        if (!ans || ans === "") return;
+        if (currentQIndex + 1 < questionnaires[currentQuizType].questions.length) {
+            currentQIndex++;
+            renderCurrentQuestion();
+        } else {
+            if (!allAnswers[currentQuizType]) allAnswers[currentQuizType] = [];
+            showBottomMessage(`${questionnaires[currentQuizType].name} 完成`, false);
+            generateSingleResult(currentQuizType);
+        }
+    }
+
+    function prevStep() {
+        if (isLocked) return;
+        saveCurrentAnswer();
+        if (currentQIndex > 0) {
+            currentQIndex--;
+            renderCurrentQuestion();
+        }
+    }
+
+    function generateSingleResult(type) {
+        const answers = allAnswers[type] || [];
+        const qs = questionnaires[type].questions;
+        let score = 0;
+        let details = "";
+        for (let i = 0; i < answers.length; i++) {
+            if (answers[i] === "是" || answers[i] === "愿意" || answers[i] === "接受") score++;
+            if (answers[i] && answers[i].length > 8) score += 0.5;
+        }
+        if (type === "blood") {
+            details = `你对血腥的耐受度 ${score > 12 ? "较高，有强烈好奇心，甚至享受刺激" : "中等，会本能回避，但并非不能接受"}`;
+            if (answers.some(a => a && a.includes("解剖"))) details += "。你对人体内部结构有探索欲，黑暗面隐约可见。";
+        } else if (type === "violence") {
+            details = `你的暴力倾向指数 ${score > 10 ? "偏高，内心存在攻击性，偶尔渴望破坏" : "偏低，倾向于克制，但压抑可能更深"}`;
+            if (answers.some(a => a === "是" && a.includes("打架"))) details += "。你曾有过肢体冲突，痕迹留在记忆里。";
+        } else if (type === "yellow") {
+            details = `你对亲密关系的开放程度 ${score > 12 ? "很高，思想前卫，欲望坦荡" : "保守，注重边界，但未必没有幻想"}`;
+            if (answers.some(a => a === "是" && a.includes("幻想"))) details += "。你拥有丰富的性幻想，只是不轻易示人。";
+        } else if (type === "love") {
+            details = `你的感情观念偏向 ${score > 10 ? "浪漫主义，愿意为爱付出甚至牺牲" : "现实主义，理性择偶，自我保护强烈"}`;
+            if (answers.some(a => a && a.includes("伤害"))) details += "。你可能有过深刻的感情创伤，至今未愈。";
+        } else if (type === "friendship") {
+            details = `你的友情模式 ${score > 10 ? "重情义，愿意为朋友两肋插刀" : "谨慎慢热，重视边界，害怕被背叛"}`;
+            if (answers.some(a => a === "是" && a.includes("借钱"))) details += "。你对朋友有经济信任，那是很深的纽带。";
+        } else {
+            details = `你的家庭依赖度 ${score > 10 ? "很高，家人是你的精神支柱，牵绊很深" : "较低，追求独立自主，可能刻意疏离"}`;
+            if (answers.some(a => a && a.includes("赡养"))) details += "。你有强烈的家庭责任感，那是一种温柔的束缚。";
+        }
+        const resultHtml = `【${questionnaires[type].name} 分析】\n${details}\n\n建议: ${score > 10 ? "接纳自己的多面性，暗处也有光。" : "试着打开一点，也许会发现新的自己。"}\n\n^^ 你的答案我都记下了。`;
+        document.getElementById('resultContent').innerText = resultHtml;
+        quizArea.style.display = 'none';
+        resultPanel.style.display = 'block';
+        currentQuizType = null;
+    }
+
+    function closeResultAndBack() {
+        resultPanel.style.display = 'none';
+        listPanel.style.display = 'block';
+        renderList();
+    }
+
+    function renderList() {
+        listGrid.innerHTML = "";
+        const types = ["blood", "violence", "yellow", "love", "friendship", "family"];
+        types.forEach(t => {
+            const qLen = questionnaires[t].questions.length;
+            const completed = allAnswers[t] && allAnswers[t].filter(a => a && a !== "").length === qLen;
+            const div = document.createElement('div');
+            div.className = `list-item ${completed ? 'completed' : ''}`;
+            div.innerText = `${questionnaires[t].name} ${completed ? " [已完成]" : ""}`;
+            if (!completed) div.addEventListener('click', () => startQuiz(t));
+            listGrid.appendChild(div);
+        });
+    }
+
+    function startQuiz(type) {
+        const qLen = questionnaires[type].questions.length;
+        const completed = allAnswers[type] && allAnswers[type].filter(a => a && a !== "").length === qLen;
+        if (completed) {
+            listMsg.innerText = "你已经完成过这个问卷了，选别的吧。";
+            return;
+        }
+        currentQuizType = type;
+        if (!allAnswers[type]) allAnswers[type] = new Array(qLen).fill(null);
+        currentQIndex = 0;
+        quizTitle.innerText = questionnaires[type].name;
+        quizArea.style.display = 'block';
+        listPanel.style.display = 'none';
+        renderCurrentQuestion();
+        if (questionnaires[type].hasDialog) showBottomMessage("开始吧。", false);
+    }
+
+    function updateProfileStats() {
+        let completedCount = 0;
+        let totalAnswers = 0;
+        for (let t in questionnaires) {
+            const answers = allAnswers[t];
+            if (answers) {
+                const answered = answers.filter(a => a && a !== "").length;
+                totalAnswers += answered;
+                if (answered === questionnaires[t].questions.length) completedCount++;
+            }
+        }
+        document.getElementById('completedCount').innerText = completedCount;
+        document.getElementById('totalAnswers').innerText = totalAnswers;
+        const listDiv = document.getElementById('answersList');
+        if (totalAnswers === 0) { listDiv.innerHTML = "暂无回答记录"; return; }
+        let html = "";
+        for (let t in questionnaires) {
+            if (allAnswers[t]) {
+                allAnswers[t].forEach((ans, idx) => {
+                    if (ans && ans !== "") {
+                        let short = ans.length > 40 ? ans.substring(0,37)+"..." : ans;
+                        html += `<div class="answer-item"><span class="answer-question">[${questionnaires[t].name}] ${idx+1}. ${questionnaires[t].questions[idx].text.substring(0,35)}</span><br>答: ${escapeHtml(short)}</div>`;
+                    }
+                });
+            }
+        }
+        listDiv.innerHTML = html;
+    }
+
+    function updateProfileUI() {
+        document.getElementById('profileName').innerText = userProfile.name || "未设置";
+        document.getElementById('profileContact').innerText = userProfile.phone ? "手机: "+userProfile.phone : "";
+        document.getElementById('profileBirth').innerText = userProfile.birth ? "生日: "+userProfile.birth : "";
+        const avatarDiv = document.getElementById('profileAvatar');
+        if(userProfile.avatar) avatarDiv.style.backgroundImage = `url(${userProfile.avatar})`;
+        else avatarDiv.style.backgroundImage = "url('data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 24 24\' fill=\'%23999\'%3E%3Cpath d=\'M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z\'/%3E%3C/svg%3E')";
+        avatarDiv.style.backgroundSize = "cover";
+        updateProfileStats();
+    }
+
+    function clearAllHistory() {
+        if (confirm("确定清除所有回答记录吗？此操作不可恢复。")) {
+            allAnswers = {};
+            updateProfileStats();
+            renderList();
+            showBottomMessage("记录已清除。", false);
+        }
+    }
+
+    function confirmInfo() {
+        const name = document.getElementById('userName').value.trim();
+        if (!name) { alert("请填写称呼"); return; }
+        userProfile.name = name;
+        userProfile.phone = document.getElementById('userPhone').value.trim();
+        userProfile.birth = document.getElementById('userBirth').value;
+        const file = document.getElementById('avatarFile').files[0];
+        if(file && file.type.startsWith('image/')) {
+            const reader = new FileReader();
+            reader.onload = (e) => { userProfile.avatar = e.target.result; updateProfileUI(); };
+            reader.readAsDataURL(file);
+        }
+        entryCard.style.display = 'none';
+        listPanel.style.display = 'block';
+        renderList();
+        updateProfileUI();
+    }
+
+    function escapeHtml(str) { if(!str) return ''; return str.replace(/[&<>]/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[m])); }
+
+    navSurvey.addEventListener('click', () => {
+        surveyPanelDiv.style.display = 'block';
+        profilePanelDiv.style.display = 'none';
+        navSurvey.classList.add('active');
+        navProfile.classList.remove('active');
+    });
+    navProfile.addEventListener('click', () => {
+        surveyPanelDiv.style.display = 'none';
+        profilePanelDiv.style.display = 'block';
+        navProfile.classList.add('active');
+        navSurvey.classList.remove('active');
+        updateProfileUI();
+    });
+    confirmBtn.addEventListener('click', confirmInfo);
+    nextBtn.addEventListener('click', nextStep);
+    prevBtn.addEventListener('click', prevStep);
+    backBtn.addEventListener('click', () => {
+        quizArea.style.display = 'none';
+        listPanel.style.display = 'block';
+        currentQuizType = null;
+        renderList();
+    });
+    closeResultBtn.addEventListener('click', closeResultAndBack);
+    clearHistoryBtn.addEventListener('click', clearAllHistory);
+    updateProfileUI();
+</script>
+</body>
+</html>
